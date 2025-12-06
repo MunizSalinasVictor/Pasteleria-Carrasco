@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Carrito de Compras - Pastelería Carrasco{% endblock %}
+
+{% block content %}
+<h1 class="mb-4" style="color: var(--color-secundario);">
+    <i class="fas fa-shopping-cart"></i> Tu Carrito de Compras
+</h1>
+
+{% if productos %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                {% for item in productos %}
+                <div class="row align-items-center mb-4 pb-3 border-bottom">
+                    <div class="col-md-2">
+                        {% if item.producto.imagen %}
+                        <img src="{{ item.producto.imagen.url }}" class="img-fluid rounded" alt="{{ item.producto.nombre }}">
+                        {% endif %}
+                    </div>
+                    <div class="col-md-5">
+                        <h5 class="mb-1">{{ item.producto.nombre }}</h5>
+                        <p class="text-muted small mb-2">{{ item.producto.categoria }}</p>
+                        <p class="mb-0"><strong>Precio unitario:</strong> ${{ item.producto.precio }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="input-group">
+                            <form method="post" class="d-flex w-100">
+                                {% csrf_token %}
+                                <input type="hidden" name="producto_id" value="{{ item.producto.id }}">
+                                <input type="number" name="cantidad" value="{{ item.cantidad }}" 
+                                       min="1" max="{{ item.producto.stock }}" 
+                                       class="form-control text-center">
+                                <button type="submit" name="action" value="update" 
+                                        class="btn btn-outline-primary">
+                                    <i class="fas fa-sync"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="col-md-2 text-end">
+                        <h5 class="mb-0">${{ item.total }}</h5>
+                        <form method="post" class="mt-2">
+                            {% csrf_token %}
+                            <input type="hidden" name="producto_id" value="{{ item.producto.id }}">
+                            <button type="submit" name="action" value="remove" 
+                                    class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash"></i> Eliminar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="{% url 'index' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i> Seguir Comprando
+                    </a>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        <button type="submit" name="action" value="clear" 
+                                class="btn btn-warning" 
+                                onclick="return confirm('¿Vaciar todo el carrito?')">
+                            <i class="fas fa-broom me-2"></i> Vaciar Carrito
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Resumen del Pedido -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm sticky-top" style="top: 80px;">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-receipt me-2"></i>Resumen del Pedido
+                </h5>
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <tr>
+                        <td>Subtotal:</td>
+                        <td class="text-end">${{ subtotal }}</td>
+                    </tr>
+                    <tr>
+                        <td>IVA (16%):</td>
+                        <td class="text-end">${{ iva }}</td>
+                    </tr>
+                    <tr class="table-active">
+                        <th>Total:</th>
+                        <th class="text-end">${{ total }}</th>
+                    </tr>
+                </table>
+                
+                <div class="d-grid gap-2">
+                    <a href="{% url 'checkout' %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-credit-card me-2"></i> Proceder al Pago
+                    </a>
+                    
+                    <a href="{% url 'index' %}" class="btn btn-outline-primary">
+                        <i class="fas fa-plus-circle me-2"></i> Agregar Más Productos
+                    </a>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <small>
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Envío gratuito</strong> en pedidos mayores a $500
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+    <div class="mb-4">
+        <i class="fas fa-shopping-cart fa-5x text-muted"></i>
+    </div>
+    <h3 class="text-muted mb-3">Tu carrito está vacío</h3>
+    <p class="text-muted mb-4">Agrega algunos productos deliciosos a tu carrito</p>
+    <a href="{% url 'index' %}" class="btn btn-primary btn-lg">
+        <i class="fas fa-store me-2"></i> Explorar Productos
+    </a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,106 @@
+<footer class="footer mt-auto py-4" style="background-color: var(--color-secundario); color: white;">
+    <div class="container">
+        <div class="row">
+            <!-- Logo y Descripción -->
+            <div class="col-lg-4 col-md-6 mb-4">
+                <h5 class="mb-3">
+                    <i class="fas fa-cake me-2"></i>Pastelería Carrasco
+                </h5>
+                <p class="small">
+                    Los mejores pasteles y postres artesanales hechos con ingredientes de la más alta calidad y mucho amor.
+                </p>
+                <div class="social-icons mt-3">
+                    <a href="#" class="text-white me-3">
+                        <i class="fab fa-facebook fa-lg"></i>
+                    </a>
+                    <a href="#" class="text-white me-3">
+                        <i class="fab fa-instagram fa-lg"></i>
+                    </a>
+                    <a href="#" class="text-white">
+                        <i class="fab fa-whatsapp fa-lg"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Enlaces Rápidos -->
+            <div class="col-lg-2 col-md-6 mb-4">
+                <h5 class="mb-3">Enlaces Rápidos</h5>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <a href="{% url 'index' %}" class="text-white text-decoration-none">
+                            <i class="fas fa-home me-2"></i>Inicio
+                        </a>
+                    </li>
+                    <li class="mb-2">
+                        <a href="{% url 'buscar' %}" class="text-white text-decoration-none">
+                            <i class="fas fa-search me-2"></i>Productos
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                    <li class="mb-2">
+                        <a href="{% url 'perfil' %}" class="text-white text-decoration-none">
+                            <i class="fas fa-user me-2"></i>Mi Perfil
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'carrito' %}" class="text-white text-decoration-none">
+                            <i class="fas fa-shopping-cart me-2"></i>Carrito
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            
+            <!-- Contacto -->
+            <div class="col-lg-3 col-md-6 mb-4">
+                <h5 class="mb-3">Contacto</h5>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-map-marker-alt me-2"></i>
+                        Av. Principal, Ciudad
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-phone me-2"></i>
+                        (555) 123-4567
+                    </li>
+                    <li>
+                        <i class="fas fa-envelope me-2"></i>
+                        info@pasteleriacarrasco.com
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- Información del Proyecto -->
+            <div class="col-lg-3 col-md-6 mb-4">
+                <h5 class="mb-3">Información</h5>
+                <div class="card border-0">
+                    <div class="card-body">
+                        <h6 class="card-title">Proyecto: Sistema Web Pastelería</h6>
+                        <p class="card-text small">
+                            <strong>Autor:</strong> [Tu Nombre]<br>
+                            <strong>Submódulo:</strong> Desarrollo Web<br>
+                            <strong>Fecha:</strong> {% now "Y" %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <hr class="bg-light">
+        
+        <!-- Copyright -->
+        <div class="row">
+            <div class="col-md-6">
+                <p class="mb-0 small">
+                    &copy; {% now "Y" %} Pastelería Carrasco. Todos los derechos reservados.
+                </p>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <p class="mb-0 small">
+                    <a href="#" class="text-white text-decoration-none me-3">Términos</a>
+                    <a href="#" class="text-white text-decoration-none">Privacidad</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</footer>

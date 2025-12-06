@@ -1,0 +1,349 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout - Pastelería Carrasco{% endblock %}
+
+{% block extra_css %}
+<style>
+    .payment-method {
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .payment-method:hover {
+        border-color: var(--color-primario);
+        background-color: #f8f9fa;
+    }
+    
+    .payment-method.selected {
+        border-color: var(--color-secundario);
+        background-color: rgba(139, 69, 19, 0.05);
+    }
+    
+    .paypal-animation {
+        background: linear-gradient(45deg, #003087, #009cde, #012169);
+        color: white;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+        100% { transform: scale(1); }
+    }
+    
+    .order-summary-item {
+        border-bottom: 1px solid #eee;
+        padding: 10px 0;
+    }
+    
+    .order-summary-item:last-child {
+        border-bottom: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Resumen del Pedido -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm sticky-top" style="top: 80px;">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-shopping-bag me-2"></i>Tu Pedido
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6 class="mb-3">Productos:</h6>
+                
+                {% for item in productos %}
+                <div class="order-summary-item">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <strong>{{ item.producto.nombre }}</strong>
+                            <br>
+                            <small class="text-muted">Cantidad: {{ item.cantidad }}</small>
+                        </div>
+                        <div class="text-end">
+                            <div>${{ item.subtotal }}</div>
+                            <small class="text-muted">${{ item.producto.precio }} c/u</small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <hr>
+                
+                <table class="table table-sm">
+                    <tr>
+                        <td>Subtotal:</td>
+                        <td class="text-end">${{ subtotal }}</td>
+                    </tr>
+                    <tr>
+                        <td>IVA (16%):</td>
+                        <td class="text-end">${{ iva }}</td>
+                    </tr>
+                    <tr class="table-active">
+                        <th>Total:</th>
+                        <th class="text-end">${{ total }}</th>
+                    </tr>
+                </table>
+                
+                <div class="alert alert-success">
+                    <i class="fas fa-truck me-2"></i>
+                    <small>Envío estimado: 2-3 días hábiles</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Formulario de Checkout -->
+    <div class="col-lg-8">
+        <div class="card shadow-lg">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-credit-card me-2"></i> Finalizar Compra
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <!-- Información del Usuario -->
+                <div class="mb-4">
+                    <h5 class="mb-3" style="color: var(--color-secundario);">
+                        <i class="fas fa-user me-2"></i> Información Personal
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" class="form-control" value="{{ user.first_name }}" disabled>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="post" id="checkout-form">
+                    {% csrf_token %}
+                    
+                    <!-- Información de Envío -->
+                    <div class="mb-4">
+                        <h5 class="mb-3" style="color: var(--color-secundario);">
+                            <i class="fas fa-truck me-2"></i> Dirección de Envío
+                        </h5>
+                        <div class="mb-3">
+                            <label for="direccion" class="form-label">Dirección Completa *</label>
+                            <textarea name="direccion" id="direccion" class="form-control" 
+                                      rows="3" required 
+                                      placeholder="Calle, número, colonia, ciudad, estado, código postal"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="telefono" class="form-label">Teléfono *</label>
+                                <input type="tel" name="telefono" id="telefono" class="form-control" 
+                                       required placeholder="Ej. 555-123-4567">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Métodos de Pago -->
+                    <div class="mb-4">
+                        <h5 class="mb-3" style="color: var(--color-secundario);">
+                            <i class="fas fa-wallet me-2"></i> Método de Pago
+                        </h5>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="payment-method" onclick="selectPayment('efectivo')" id="pm-efectivo">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="metodo_pago" value="efectivo" 
+                                               id="efectivo" required>
+                                        <label class="form-check-label w-100" for="efectivo">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-money-bill-wave fa-2x text-success me-3"></i>
+                                                <div>
+                                                    <h6 class="mb-1">Efectivo</h6>
+                                                    <small class="text-muted">Paga al recibir tu pedido</small>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <div class="payment-method" onclick="selectPayment('tarjeta_credito')" id="pm-credito">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="metodo_pago" value="tarjeta_credito" 
+                                               id="credito">
+                                        <label class="form-check-label w-100" for="credito">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-credit-card fa-2x text-primary me-3"></i>
+                                                <div>
+                                                    <h6 class="mb-1">Tarjeta Crédito</h6>
+                                                    <small class="text-muted">Visa, MasterCard, Amex</small>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <div class="payment-method" onclick="selectPayment('tarjeta_debito')" id="pm-debito">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="metodo_pago" value="tarjeta_debito" 
+                                               id="debito">
+                                        <label class="form-check-label w-100" for="debito">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-credit-card fa-2x text-info me-3"></i>
+                                                <div>
+                                                    <h6 class="mb-1">Tarjeta Débito</h6>
+                                                    <small class="text-muted">Pago con tarjeta de débito</small>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <div class="payment-method" onclick="selectPayment('paypal')" id="pm-paypal">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" 
+                                               name="metodo_pago" value="paypal" 
+                                               id="paypal">
+                                        <label class="form-check-label w-100" for="paypal">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fab fa-paypal fa-2x" style="color: #003087; margin-right: 15px;"></i>
+                                                <div>
+                                                    <h6 class="mb-1">PayPal</h6>
+                                                    <small class="text-muted">Pago seguro en línea</small>
+                                                </div>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Animación PayPal -->
+                        <div id="paypal-animation" class="mt-3 d-none">
+                            <div class="paypal-animation">
+                                <i class="fab fa-paypal fa-4x mb-3"></i>
+                                <h4>Procesando pago con PayPal</h4>
+                                <p>Serás redirigido a PayPal para completar tu pago...</p>
+                                <div class="spinner-border text-light" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Términos -->
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="terminos" required>
+                        <label class="form-check-label" for="terminos">
+                            Acepto los <a href="#" data-bs-toggle="modal" data-bs-target="#terminosModal">términos y condiciones</a>
+                        </label>
+                    </div>
+                    
+                    <!-- Botones -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'carrito' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i> Volver al Carrito
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-check-circle me-2"></i> Confirmar Pedido
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Términos -->
+<div class="modal fade" id="terminosModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Términos y Condiciones</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Política de Entrega</h6>
+                <p>Los pedidos se entregan en un plazo de 2-3 días hábiles...</p>
+                <!-- Agregar más contenido aquí -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function selectPayment(method) {
+        // Remover clase selected de todos
+        document.querySelectorAll('.payment-method').forEach(el => {
+            el.classList.remove('selected');
+        });
+        
+        // Agregar clase selected al método seleccionado
+        document.getElementById('pm-' + method).classList.add('selected');
+        
+        // Marcar el radio button
+        document.getElementById(method).checked = true;
+        
+        // Mostrar/ocultar animación PayPal
+        const paypalAnimation = document.getElementById('paypal-animation');
+        if (method === 'paypal') {
+            paypalAnimation.classList.remove('d-none');
+        } else {
+            paypalAnimation.classList.add('d-none');
+        }
+    }
+    
+    // Validar formulario
+    document.getElementById('checkout-form').addEventListener('submit', function(e) {
+        const direccion = document.getElementById('direccion').value;
+        const telefono = document.getElementById('telefono').value;
+        const terminos = document.getElementById('terminos').checked;
+        
+        if (!direccion || !telefono || !terminos) {
+            e.preventDefault();
+            alert('Por favor, completa todos los campos requeridos y acepta los términos.');
+            return false;
+        }
+        
+        // Validar que se haya seleccionado un método de pago
+        const selectedPayment = document.querySelector('input[name="metodo_pago"]:checked');
+        if (!selectedPayment) {
+            e.preventDefault();
+            alert('Por favor, selecciona un método de pago.');
+            return false;
+        }
+        
+        // Mostrar confirmación
+        if (!confirm('¿Confirmar el pedido?')) {
+            e.preventDefault();
+            return false;
+        }
+        
+        return true;
+    });
+</script>
+{% endblock %}

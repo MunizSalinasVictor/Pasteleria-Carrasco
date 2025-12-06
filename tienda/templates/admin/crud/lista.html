@@ -1,0 +1,286 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}{{ titulo }} - Admin{% endblock %}
+
+{% block admin_content %}
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-list me-2"></i>{{ titulo }}
+    </h1>
+    
+    {% if modelo in 'productos,categorias,proveedores,galeria' %}
+    <a href="{% url 'admin_crear' modelo=modelo %}" class="btn btn-primary">
+        <i class="fas fa-plus me-2"></i>Crear Nuevo
+    </a>
+    {% endif %}
+</div>
+
+<!-- Tabla -->
+<div class="card card-admin">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        {% if modelo == 'productos' %}
+                        <th>ID</th>
+                        <th>Imagen</th>
+                        <th>Nombre</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th>Valoración</th>
+                        <th>Categoría</th>
+                        <th>Disponible</th>
+                        <th>Acciones</th>
+                        
+                        {% elif modelo == 'categorias' %}
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Acciones</th>
+                        
+                        {% elif modelo == 'pedidos' %}
+                        <th>ID</th>
+                        <th>Cliente</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                        
+                        {% elif modelo == 'usuarios' %}
+                        <th>ID</th>
+                        <th>Usuario</th>
+                        <th>Email</th>
+                        <th>Rol</th>
+                        <th>Fecha Registro</th>
+                        <th>Acciones</th>
+                        
+                        {% elif modelo == 'proveedores' %}
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Contacto</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Acciones</th>
+                        
+                        {% elif modelo == 'galeria' %}
+                        <th>ID</th>
+                        <th>Título</th>
+                        <th>Imagen</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                        
+                        {% else %}
+                        <th>ID</th>
+                        <th>Detalles</th>
+                        <th>Acciones</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for objeto in objetos %}
+                    <tr {% if modelo == 'productos' and objeto.puntuacion_promedio > 0 and objeto.puntuacion_promedio < 3.0 %}class="table-warning"{% endif %}>
+                        {% if modelo == 'productos' %}
+                        <td>{{ objeto.id }}</td>
+                        <td>
+                            {% if objeto.imagen %}
+                            <img src="{{ objeto.imagen.url }}" width="50" height="50" class="rounded" alt="{{ objeto.nombre }}">
+                            {% else %}
+                            <span class="text-muted">Sin imagen</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ objeto.nombre }}</strong>
+                            {% if objeto.descripcion %}
+                            <br><small class="text-muted">{{ objeto.descripcion|truncatewords:5 }}</small>
+                            {% endif %}
+                        </td>
+                        <td>${{ objeto.precio }}</td>
+                        <td>
+                            <span class="badge {% if objeto.stock < 10 %}bg-warning{% else %}bg-success{% endif %}">
+                                {{ objeto.stock }}
+                            </span>
+                        </td>
+                        <!-- COLUMNA DE VALORACIÓN -->
+                        <td>
+                            {% if objeto.puntuacion_promedio > 0 %}
+                            <div class="d-flex align-items-center">
+                                <div class="admin-stars me-2">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= objeto.puntuacion_promedio|floatformat:"0"|add:"0" %}
+                                        <i class="fas fa-star {% if objeto.puntuacion_promedio < 3.0 %}text-danger{% else %}text-warning{% endif %}"></i>
+                                        {% else %}
+                                        <i class="far fa-star text-muted"></i>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <span class="badge 
+                                    {% if objeto.puntuacion_promedio >= 4.0 %}bg-success
+                                    {% elif objeto.puntuacion_promedio >= 3.0 %}bg-info
+                                    {% elif objeto.puntuacion_promedio > 0 %}bg-warning
+                                    {% else %}bg-secondary{% endif %}"
+                                    data-bs-toggle="tooltip" 
+                                    title="{{ objeto.total_valoraciones }} valoracion{{ objeto.total_valoraciones|pluralize:'es' }}">
+                                    {{ objeto.puntuacion_promedio|floatformat:1 }}
+                                </span>
+                            </div>
+                            {% else %}
+                            <span class="badge bg-light text-muted border" 
+                                  data-bs-toggle="tooltip" 
+                                  title="Sin valoraciones aún">
+                                Sin valorar
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>{{ objeto.categoria }}</td>
+                        <td>
+                            {% if objeto.disponible %}
+                            <span class="badge bg-success">Sí</span>
+                            {% else %}
+                            <span class="badge bg-danger">No</span>
+                            {% endif %}
+                        </td>
+                        
+                        {% elif modelo == 'categorias' %}
+                        <td>{{ objeto.id }}</td>
+                        <td>
+                            <strong>{{ objeto.nombre }}</strong>
+                            {% if objeto.icono %}
+                            <br><small><i class="{{ objeto.icono }}"></i></small>
+                            {% endif %}
+                        </td>
+                        <td>{{ objeto.descripcion|truncatewords:10|default:"-" }}</td>
+                        
+                        {% elif modelo == 'pedidos' %}
+                        <td>#{{ objeto.id }}</td>
+                        <td>{{ objeto.usuario.username }}</td>
+                        <td>${{ objeto.total }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if objeto.estado == 'completado' %}bg-success
+                                {% elif objeto.estado == 'pendiente' %}bg-warning
+                                {% elif objeto.estado == 'procesando' %}bg-info
+                                {% else %}bg-danger{% endif %}">
+                                {{ objeto.get_estado_display }}
+                            </span>
+                        </td>
+                        <td>{{ objeto.fecha_pedido|date:"d/m/Y" }}</td>
+                        
+                        {% elif modelo == 'usuarios' %}
+                        <td>{{ objeto.id }}</td>
+                        <td>{{ objeto.username }}</td>
+                        <td>{{ objeto.email }}</td>
+                        <td>
+                            {% with perfil=objeto.perfilusuario %}
+                                {% if perfil %}
+                                <span class="badge bg-info">{{ perfil.get_rol_display }}</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Cliente</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>{{ objeto.date_joined|date:"d/m/Y" }}</td>
+                        
+                        {% elif modelo == 'proveedores' %}
+                        <td>{{ objeto.id }}</td>
+                        <td>{{ objeto.nombre }}</td>
+                        <td>{{ objeto.contacto }}</td>
+                        <td>{{ objeto.telefono }}</td>
+                        <td>{{ objeto.email }}</td>
+                        
+                        {% elif modelo == 'galeria' %}
+                        <td>{{ objeto.id }}</td>
+                        <td>{{ objeto.titulo }}</td>
+                        <td>
+                            {% if objeto.imagen %}
+                            <img src="{{ objeto.imagen.url }}" width="50" height="50" class="rounded" alt="{{ objeto.titulo }}">
+                            {% endif %}
+                        </td>
+                        <td>{{ objeto.fecha_subida|date:"d/m/Y" }}</td>
+                        
+                        {% else %}
+                        <td>{{ objeto.id }}</td>
+                        <td>{{ objeto }}</td>
+                        {% endif %}
+                        
+                        <!-- Acciones -->
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                {% if modelo in 'productos,categorias,proveedores,galeria' %}
+                                <a href="{% url 'admin_editar' modelo=modelo id=objeto.id %}" 
+                                   class="btn btn-outline-primary" title="Editar">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'admin_eliminar' modelo=modelo id=objeto.id %}" 
+                                   class="btn btn-outline-danger" title="Eliminar">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% elif modelo == 'pedidos' %}
+                                <a href="{% url 'admin_editar' modelo='pedidos' id=objeto.id %}" 
+                                   class="btn btn-outline-primary" title="Editar Estado">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% elif modelo == 'usuarios' %}
+                                <a href="#" class="btn btn-outline-info" title="Ver Detalles">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-4">
+                            <i class="fas fa-inbox fa-2x text-muted mb-3"></i>
+                            <p class="text-muted">No hay registros</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- CSS para las estrellas en admin -->
+<style>
+.admin-stars {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.admin-stars i {
+    font-size: 11px;
+}
+
+.table td {
+    vertical-align: middle;
+}
+
+/* Resaltar productos con baja puntuación */
+.table-warning {
+    background-color: rgba(255, 193, 7, 0.1);
+}
+
+.table-warning:hover {
+    background-color: rgba(255, 193, 7, 0.2) !important;
+}
+
+/* Tooltip para valoraciones */
+[data-bs-toggle="tooltip"] {
+    cursor: help;
+}
+</style>
+
+<!-- JavaScript para tooltips -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Inicializar tooltips de Bootstrap
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

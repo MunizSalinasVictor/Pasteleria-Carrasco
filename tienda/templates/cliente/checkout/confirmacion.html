@@ -1,0 +1,298 @@
+{% extends 'base.html' %}
+
+{% block title %}Confirmación de Pedido - Pastelería Carrasco{% endblock %}
+
+{% block extra_css %}
+<style>
+    .rating-stars {
+        font-size: 2rem;
+        cursor: pointer;
+    }
+    
+    .rating-stars .star {
+        color: #ddd;
+        transition: color 0.3s;
+    }
+    
+    .rating-stars .star:hover,
+    .rating-stars .star:hover ~ .star {
+        color: #ffc107 !important;
+    }
+    
+    .rating-stars .selected {
+        color: #ffc107 !important;
+    }
+    
+    .valoracion-card {
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        background: #f8f9fa;
+    }
+    
+    .badge-puntuacion {
+        font-size: 1.1em;
+        padding: 8px 12px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Encabezado -->
+            <div class="text-center mb-5">
+                {% if pedido.estado == 'completado' %}
+                <div class="mb-4">
+                    <i class="fas fa-check-circle fa-5x text-success mb-3"></i>
+                    <h1 class="display-5 fw-bold text-success">¡Pedido Completado!</h1>
+                </div>
+                {% else %}
+                <h1 class="display-5 fw-bold text-primary">Confirmación de Pedido</h1>
+                {% endif %}
+                
+                <div class="alert alert-info">
+                    <h4 class="alert-heading">Pedido #{{ pedido.id }}</h4>
+                    <p class="mb-0">
+                        <strong>Fecha:</strong> {{ pedido.fecha_pedido|date:"d/m/Y H:i" }} |
+                        <strong>Total:</strong> ${{ pedido.total }} |
+                        <strong>Estado:</strong> <span class="badge bg-info">{{ pedido.get_estado_display }}</span>
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Detalles del Pedido -->
+            <div class="card shadow-lg mb-5">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-box-open me-2"></i>Detalles del Pedido
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Producto</th>
+                                    <th>Cantidad</th>
+                                    <th>Precio Unitario</th>
+                                    <th>Subtotal</th>
+                                    <th>Valoración</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for detalle in detalles %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ detalle.producto.nombre }}</strong><br>
+                                        <small class="text-muted">{{ detalle.producto.categoria }}</small>
+                                    </td>
+                                    <td>{{ detalle.cantidad }}</td>
+                                    <td>${{ detalle.precio_unitario }}</td>
+                                    <td>${{ detalle.subtotal }}</td>
+                                    <td>
+                                        {% if detalle.valoracion %}
+                                        <div class="text-warning">
+                                            {% for i in "12345" %}
+                                                {% if forloop.counter <= detalle.valoracion %}
+                                                <i class="fas fa-star"></i>
+                                                {% else %}
+                                                <i class="far fa-star"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                            <br>
+                                            <small class="text-muted">{{ detalle.fecha_valoracion|date:"d/m/Y" }}</small>
+                                        </div>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Pendiente</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="table-primary">
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                    <td colspan="2"><strong>${{ pedido.total }}</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Formulario de Valoración (solo si no todos están valorados) -->
+            {% if not todos_valorados %}
+            <div class="card shadow-lg mb-5">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-star me-2"></i>¡Valora tus productos!
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="lead mb-4">
+                        Tu opinión es muy importante para nosotros. Por favor, valora los productos que recibiste:
+                    </p>
+                    
+                    <form method="post" id="valoracion-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="valorar" value="true">
+                        
+                        {% for detalle in detalles %}
+                            {% if not detalle.valoracion %}
+                            <div class="valoracion-card mb-4">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <h6 class="fw-bold">{{ detalle.producto.nombre }}</h6>
+                                        <small class="text-muted">Cantidad: {{ detalle.cantidad }}</small>
+                                    </div>
+                                    <div class="col-md-9">
+                                        <!-- Sistema de estrellas -->
+                                        <div class="mb-3">
+                                            <label class="form-label">¿Qué tan satisfecho estás con este producto?</label>
+                                            <div class="rating-stars mb-2" id="stars-{{ detalle.id }}">
+                                                {% for i in "12345" %}
+                                                <i class="far fa-star star" 
+                                                   data-rating="{{ forloop.counter }}" 
+                                                   onclick="setRating({{ detalle.id }}, {{ forloop.counter }})"
+                                                   style="margin-right: 5px;"></i>
+                                                {% endfor %}
+                                            </div>
+                                            <input type="hidden" 
+                                                   name="valoracion_{{ detalle.id }}" 
+                                                   id="valoracion-input-{{ detalle.id }}" 
+                                                   value="0">
+                                            <small class="text-muted">Selecciona de 1 a 5 estrellas</small>
+                                        </div>
+                                        
+                                        <!-- Comentario opcional -->
+                                        <div class="mb-3">
+                                            <label for="comentario_{{ detalle.id }}" class="form-label">
+                                                Comentario (opcional)
+                                            </label>
+                                            <textarea class="form-control" 
+                                                      id="comentario_{{ detalle.id }}" 
+                                                      name="comentario_{{ detalle.id }}" 
+                                                      rows="2" 
+                                                      placeholder="¿Qué te pareció este producto?"></textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        <div class="text-center mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-paper-plane me-2"></i>Enviar Valoraciones
+                            </button>
+                            <a href="{% url 'index' %}" class="btn btn-outline-secondary btn-lg ms-2">
+                                Valorar después
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <!-- Mensaje de agradecimiento -->
+            <div class="card shadow-lg border-success">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-heart fa-4x text-danger mb-3"></i>
+                    <h3 class="text-success mb-3">¡Gracias por tus valoraciones!</h3>
+                    <p class="lead mb-4">Tus comentarios nos ayudan a mejorar nuestros productos y servicios.</p>
+                    <div class="d-flex justify-content-center">
+                        <a href="{% url 'index' %}" class="btn btn-primary me-2">
+                            <i class="fas fa-home me-2"></i>Volver al inicio
+                        </a>
+                        <a href="{% url 'perfil' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-history me-2"></i>Ver mis pedidos
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Información del Pedido -->
+            <div class="row mt-5">
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="fas fa-truck me-2"></i>Información de Envío
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-2"><strong>Dirección:</strong></p>
+                            <p class="text-muted">{{ pedido.direccion_envio }}</p>
+                            <p class="mb-0"><strong>Teléfono:</strong> {{ pedido.telefono_contacto }}</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">
+                                <i class="fas fa-credit-card me-2"></i>Información de Pago
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Método de pago:</strong> {{ pedido.get_metodo_pago_display }}</p>
+                            <p><strong>Total pagado:</strong> ${{ pedido.total }}</p>
+                            <p class="mb-0"><strong>Fecha del pedido:</strong> {{ pedido.fecha_pedido|date:"d/m/Y H:i" }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setRating(detalleId, rating) {
+    // Actualizar estrellas visualmente
+    const stars = document.querySelectorAll(`#stars-${detalleId} .star`);
+    stars.forEach((star, index) => {
+        if (index < rating) {
+            star.classList.remove('far');
+            star.classList.add('fas', 'selected');
+        } else {
+            star.classList.remove('fas', 'selected');
+            star.classList.add('far');
+        }
+    });
+    
+    // Actualizar campo oculto
+    document.getElementById(`valoracion-input-${detalleId}`).value = rating;
+}
+
+// Validar formulario de valoración
+document.getElementById('valoracion-form')?.addEventListener('submit', function(e) {
+    let valoraciones = 0;
+    const inputs = document.querySelectorAll('input[name^="valoracion_"]');
+    
+    inputs.forEach(input => {
+        if (parseInt(input.value) > 0) {
+            valoraciones++;
+        }
+    });
+    
+    if (valoraciones === 0) {
+        e.preventDefault();
+        alert('Por favor, valora al menos un producto antes de enviar.');
+        return false;
+    }
+    
+    if (!confirm('¿Enviar tus valoraciones?')) {
+        e.preventDefault();
+        return false;
+    }
+    
+    return true;
+});
+</script>
+{% endblock %}

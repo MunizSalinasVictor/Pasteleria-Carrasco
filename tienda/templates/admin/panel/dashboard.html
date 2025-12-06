@@ -1,0 +1,288 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Dashboard - Admin{% endblock %}
+
+{% block admin_content %}
+<!-- Page Heading -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0 text-gray-800">Dashboard</h1>
+    <span class="badge bg-primary">Admin: {{ user.username }}</span>
+</div>
+
+<!-- Estadísticas -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-admin stat-card stat-card-primary h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Productos
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_productos }}</div>
+                        <div class="mt-2 mb-0 text-muted text-xs">
+                            <span class="text-success mr-2">{{ productos_disponibles }} disponibles</span>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-birthday-cake fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-admin stat-card stat-card-success h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Pedidos
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_pedidos }}</div>
+                        <div class="mt-2 mb-0 text-muted text-xs">
+                            <span class="text-warning mr-2">{{ pedidos_pendientes }} pendientes</span>
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-shopping-cart fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-admin stat-card stat-card-info h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Clientes
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_clientes }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card card-admin stat-card stat-card-warning h-100">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Ventas Totales
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">${{ total_ventas }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dos columnas -->
+<div class="row">
+    <!-- Pedidos Recientes -->
+    <div class="col-lg-6 mb-4">
+        <div class="card card-admin h-100">
+            <div class="card-header card-admin-header">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-shopping-cart me-2"></i>Pedidos Recientes
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th># Pedido</th>
+                                <th>Cliente</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pedido in pedidos_recientes %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'admin_editar' modelo='pedidos' id=pedido.id %}">
+                                        #{{ pedido.id }}
+                                    </a>
+                                </td>
+                                <td>{{ pedido.usuario.username }}</td>
+                                <td>${{ pedido.total }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if pedido.estado == 'completado' %}bg-success
+                                        {% elif pedido.estado == 'pendiente' %}bg-warning
+                                        {% elif pedido.estado == 'procesando' %}bg-info
+                                        {% else %}bg-danger{% endif %}">
+                                        {{ pedido.get_estado_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">No hay pedidos recientes</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- En admin/panel/dashboard.html, después de "Productos Bajo Stock" -->
+    <div class="col-lg-6 mb-4">
+        <div class="card card-admin h-100">
+            <div class="card-header card-admin-header">
+                <h6 class="m-0 font-weight-bold text-danger">
+                    <i class="fas fa-star-half-alt me-2"></i>Productos con Baja Puntuación
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Puntuación</th>
+                                <th>Valoraciones</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for producto in productos_baja_puntuacion %}
+                            <tr>
+                                <td>{{ producto.nombre }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if producto.puntuacion_promedio < 2.0 %}bg-danger
+                                        {% else %}bg-warning{% endif %} badge-puntuacion">
+                                        {{ producto.puntuacion_promedio|floatformat:1 }}
+                                    </span>
+                                    <div class="text-warning small">
+                                        {{ producto.get_estrellas_html|safe }}
+                                    </div>
+                                </td>
+                                <td>{{ producto.total_valoraciones }}</td>
+                                <td>
+                                    <a href="{% url 'admin_editar' modelo='productos' id=producto.id %}" 
+                                    class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Todos los productos tienen buena puntuación
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Productos Bajo Stock -->
+    <div class="col-lg-6 mb-4">
+        <div class="card card-admin h-100">
+            <div class="card-header card-admin-header">
+                <h6 class="m-0 font-weight-bold text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Productos Bajo Stock
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Stock</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for producto in productos_bajo_stock %}
+                            <tr>
+                                <td>{{ producto.nombre }}</td>
+                                <td>{{ producto.categoria }}</td>
+                                <td>
+                                    <span class="badge 
+                                        {% if producto.stock < 5 %}bg-danger
+                                        {% else %}bg-warning{% endif %}">
+                                        {{ producto.stock }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'admin_editar' modelo='productos' id=producto.id %}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Todo el stock está en niveles adecuados
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones Rápidas -->
+<div class="card card-admin">
+    <div class="card-header card-admin-header">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-bolt me-2"></i>Acciones Rápidas
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <a href="{% url 'admin_crear' modelo='productos' %}" class="btn btn-primary w-100 btn-admin">
+                    <i class="fas fa-plus me-2"></i>Nuevo Producto
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{% url 'admin_crear' modelo='categorias' %}" class="btn btn-success w-100 btn-admin">
+                    <i class="fas fa-tag me-2"></i>Nueva Categoría
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{% url 'admin_lista' modelo='pedidos' %}" class="btn btn-warning w-100 btn-admin">
+                    <i class="fas fa-clipboard-list me-2"></i>Ver Pedidos
+                </a>
+            </div>
+            <div class="col-md-3 mb-3">
+                <a href="{% url 'admin_lista' modelo='usuarios' %}" class="btn btn-info w-100 btn-admin">
+                    <i class="fas fa-user-plus me-2"></i>Gestionar Usuarios
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

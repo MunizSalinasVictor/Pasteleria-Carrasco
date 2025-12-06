@@ -1,0 +1,258 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Galería - Pastelería Carrasco{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Header de la Galería -->
+    <div class="text-center mb-5">
+        <h1 class="display-4 fw-bold text-primary mb-3">
+            <i class="fas fa-images me-2"></i>Nuestra Galería
+        </h1>
+        <p class="lead text-muted mb-4">
+            Descubre la belleza y delicadeza de nuestras creaciones en pastelería
+        </p>
+    </div>
+    
+    <!-- Galería de imágenes -->
+    {% if galeria_items %}
+    <div class="row">
+        {% for item in galeria_items %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 shadow-sm border-0 gallery-card">
+                <div class="position-relative overflow-hidden" style="height: 250px;">
+                    {% if item.imagen and item.imagen.url %}
+                    <img src="{{ item.imagen.url }}" 
+                         class="card-img-top img-fluid h-100" 
+                         alt="{{ item.titulo }}"
+                         style="object-fit: cover; transition: transform 0.3s ease;">
+                    {% else %}
+                    <div class="d-flex align-items-center justify-content-center h-100 bg-light">
+                        <div class="text-center text-muted">
+                            <i class="fas fa-image fa-4x mb-3"></i>
+                            <p class="mb-0">Imagen no disponible</p>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Badge de fecha -->
+                    <div class="position-absolute top-0 end-0 m-2">
+                        <span class="badge bg-primary bg-opacity-75">
+                            <i class="far fa-calendar me-1"></i>{{ item.fecha_subida|date:"d/m/Y" }}
+                        </span>
+                    </div>
+                    
+                    <!-- Overlay para hover (solo si hay imagen) -->
+                    {% if item.imagen and item.imagen.url %}
+                    <div class="gallery-overlay position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center opacity-0">
+                        <a href="{{ item.imagen.url }}" 
+                           class="btn btn-light btn-lg rounded-circle shadow" 
+                           data-bs-toggle="modal" 
+                           data-bs-target="#imageModal{{ item.id }}"
+                           title="Ver en grande">
+                            <i class="fas fa-expand-alt"></i>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="card-body">
+                    <h5 class="card-title fw-bold text-primary mb-2">{{ item.titulo }}</h5>
+                    {% if item.descripcion %}
+                    <p class="card-text text-muted mb-3">{{ item.descripcion|truncatewords:20 }}</p>
+                    {% endif %}
+                    <small class="text-muted">
+                        <i class="far fa-clock me-1"></i>
+                        Subido {{ item.fecha_subida|timesince }} atrás
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Modal para imagen grande (solo si hay imagen) -->
+        {% if item.imagen and item.imagen.url %}
+        <div class="modal fade" id="imageModal{{ item.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">{{ item.titulo }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-center p-0">
+                        <img src="{{ item.imagen.url }}" 
+                             class="img-fluid w-100" 
+                             alt="{{ item.titulo }}">
+                    </div>
+                    <div class="modal-footer">
+                        {% if item.descripcion %}
+                        <p class="text-muted mb-0">{{ item.descripcion }}</p>
+                        {% endif %}
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-1"></i>Cerrar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+    
+    <!-- Paginación -->
+    {% if is_paginated %}
+    <nav aria-label="Navegación de galería" class="mt-5">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                    <i class="fas fa-chevron-left"></i> Anterior
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                    Siguiente <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <!-- Estado vacío -->
+    <div class="text-center py-5">
+        <div class="mb-4">
+            <i class="fas fa-images fa-5x text-muted mb-4"></i>
+            <h3 class="text-muted mb-3">Galería vacía</h3>
+            <p class="text-muted mb-4">Pronto añadiremos imágenes de nuestras creaciones</p>
+            <a href="{% url 'index' %}" class="btn btn-primary">
+                <i class="fas fa-home me-2"></i>Volver al inicio
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.gallery-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border: 1px solid rgba(0,0,0,0.1);
+}
+
+.gallery-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+}
+
+.gallery-card:hover .gallery-overlay {
+    opacity: 1;
+    background: rgba(0,0,0,0.7);
+}
+
+.gallery-card:hover img {
+    transform: scale(1.05);
+}
+
+.gallery-overlay {
+    transition: opacity 0.3s ease, background 0.3s ease;
+}
+
+/* Estilos para vista de lista */
+.list-view .col-lg-4 {
+    flex: 0 0 100%;
+    max-width: 100%;
+}
+
+.list-view .gallery-card {
+    flex-direction: row;
+    height: 200px;
+}
+
+.list-view .gallery-card img {
+    width: 300px;
+    height: 200px;
+    object-fit: cover;
+}
+
+.list-view .gallery-card .card-body {
+    flex: 1;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Alternar entre vista de cuadrícula y lista
+    const gridViewBtn = document.getElementById('gridView');
+    const listViewBtn = document.getElementById('listView');
+    const galleryRow = document.querySelector('.row');
+    
+    if (gridViewBtn && listViewBtn && galleryRow) {
+        gridViewBtn.addEventListener('click', function() {
+            galleryRow.classList.remove('list-view');
+            gridViewBtn.classList.add('active');
+            listViewBtn.classList.remove('active');
+        });
+        
+        listViewBtn.addEventListener('click', function() {
+            galleryRow.classList.add('list-view');
+            listViewBtn.classList.add('active');
+            gridViewBtn.classList.remove('active');
+        });
+    }
+    
+    // Inicializar todos los modales de Bootstrap
+    var modals = document.querySelectorAll('.modal');
+    modals.forEach(function(modal) {
+        new bootstrap.Modal(modal);
+    });
+    
+    // Efecto de carga suave para imágenes
+    const images = document.querySelectorAll('.card-img-top');
+    images.forEach(img => {
+        img.addEventListener('load', function() {
+            this.classList.add('loaded');
+        });
+    });
+    
+    // Filtro por búsqueda si se implementa
+    const searchInput = document.getElementById('searchGallery');
+    if (searchInput) {
+        searchInput.addEventListener('keyup', function() {
+            const searchTerm = this.value.toLowerCase();
+            const galleryItems = document.querySelectorAll('.gallery-card');
+            
+            galleryItems.forEach(item => {
+                const title = item.querySelector('.card-title').textContent.toLowerCase();
+                const description = item.querySelector('.card-text')?.textContent.toLowerCase() || '';
+                
+                if (title.includes(searchTerm) || description.includes(searchTerm)) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'admin/base_admin.html' %}
+
+{% block title %}Eliminar {{ titulo }} - Admin{% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card card-admin">
+            <div class="card-header card-admin-header bg-danger text-white">
+                <h5 class="m-0 font-weight-bold">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Confirmar Eliminación
+                </h5>
+            </div>
+            
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <i class="fas fa-trash-alt fa-4x text-danger mb-3"></i>
+                    <h4 class="text-danger">¿Estás seguro de eliminar?</h4>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <strong>Elemento a eliminar:</strong><br>
+                    {% if modelo == 'productos' %}
+                    <h5 class="mt-2">{{ objeto.nombre }}</h5>
+                    <p class="mb-0">Precio: ${{ objeto.precio }} | Stock: {{ objeto.stock }}</p>
+                    
+                    {% elif modelo == 'categorias' %}
+                    <h5 class="mt-2">{{ objeto.nombre }}</h5>
+                    <p class="mb-0">{{ objeto.descripcion|truncatewords:20 }}</p>
+                    
+                    {% elif modelo == 'proveedores' %}
+                    <h5 class="mt-2">{{ objeto.nombre }}</h5>
+                    <p class="mb-0">Contacto: {{ objeto.contacto }}</p>
+                    
+                    {% elif modelo == 'galeria' %}
+                    <h5 class="mt-2">{{ objeto.titulo }}</h5>
+                    {% if objeto.imagen %}
+                    <img src="{{ objeto.imagen.url }}" width="100" class="mt-2 rounded" alt="{{ objeto.titulo }}">
+                    {% endif %}
+                    
+                    {% else %}
+                    <h5 class="mt-2">{{ objeto }}</h5>
+                    {% endif %}
+                </div>
+                
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    <strong>¡Advertencia!</strong> Esta acción no se puede deshacer.
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{% url 'admin_lista' modelo=modelo %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>Cancelar
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash me-2"></i>Sí, Eliminar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

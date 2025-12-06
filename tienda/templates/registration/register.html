@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Registro - Pastelería Carrasco{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="card shadow-lg border-0 rounded-lg mt-4 slide-up">
+            <div class="card-header" style="background-color: var(--chocolate-medio);">
+                <h3 class="text-center font-weight-bold my-2 text-white">
+                    <i class="fas fa-user-plus me-2"></i>Crear Cuenta
+                </h3>
+            </div>
+            
+            <div class="card-body p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                {% if form.errors %}
+                    <div class="alert alert-danger alert-dismissible fade show">
+                        <strong>Error en el formulario:</strong>
+                        <ul class="mb-0">
+                            {% for field in form %}
+                                {% for error in field.errors %}
+                                    <li>{{ field.label }}: {{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endif %}
+                
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.username.id_for_label }}" class="form-label">
+                                    <i class="fas fa-user me-2"></i>Nombre de Usuario *
+                                </label>
+                                {{ form.username }}
+                                {% if form.username.errors %}
+                                    <div class="text-danger small">{{ form.username.errors }}</div>
+                                {% endif %}
+                                {% if form.username.help_text %}
+                                    <div class="form-text">{{ form.username.help_text }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.email.id_for_label }}" class="form-label">
+                                    <i class="fas fa-envelope me-2"></i>Correo Electrónico *
+                                </label>
+                                {{ form.email }}
+                                {% if form.email.errors %}
+                                    <div class="text-danger small">{{ form.email.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.first_name.id_for_label }}" class="form-label">
+                                    <i class="fas fa-id-card me-2"></i>Nombre(s)
+                                </label>
+                                {{ form.first_name }}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.last_name.id_for_label }}" class="form-label">
+                                    <i class="fas fa-id-card me-2"></i>Apellido(s)
+                                </label>
+                                {{ form.last_name }}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.password1.id_for_label }}" class="form-label">
+                                    <i class="fas fa-lock me-2"></i>Contraseña *
+                                </label>
+                                <div class="input-group">
+                                    {{ form.password1 }}
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('id_password1')">
+                                        <i class="fas fa-eye" id="toggleIcon1"></i>
+                                    </button>
+                                </div>
+                                {% if form.password1.errors %}
+                                    <div class="text-danger small">{{ form.password1.errors }}</div>
+                                {% endif %}
+                                {% if form.password1.help_text %}
+                                    <div class="form-text small">{{ form.password1.help_text|safe }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="{{ form.password2.id_for_label }}" class="form-label">
+                                    <i class="fas fa-lock me-2"></i>Confirmar Contraseña *
+                                </label>
+                                <div class="input-group">
+                                    {{ form.password2 }}
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('id_password2')">
+                                        <i class="fas fa-eye" id="toggleIcon2"></i>
+                                    </button>
+                                </div>
+                                {% if form.password2.errors %}
+                                    <div class="text-danger small">{{ form.password2.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label for="{{ form.telefono.id_for_label }}" class="form-label">
+                                    <i class="fas fa-phone me-2"></i>Teléfono (Opcional)
+                                </label>
+                                {{ form.telefono }}
+                                <div class="form-text small">Ejemplo: 555-123-4567</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="terminos" name="terminos" required>
+                        <label class="form-check-label small" for="terminos">
+                            Acepto los <a href="#" class="text-decoration-none" data-bs-toggle="modal" data-bs-target="#terminosModal">términos y condiciones</a> *
+                        </label>
+                    </div>
+                    
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-user-check me-2"></i>Registrarse
+                        </button>
+                    </div>
+                </form>
+                
+                <hr class="my-4">
+                
+                <div class="text-center">
+                    <p class="mb-2">¿Ya tienes una cuenta?</p>
+                    <a href="{% url 'login' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-sign-in-alt me-2"></i>Iniciar Sesión
+                    </a>
+                </div>
+            </div>
+            
+            <div class="card-footer text-center py-3">
+                <small class="text-muted">
+                    * Campos obligatorios
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Términos y Condiciones -->
+<div class="modal fade" id="terminosModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Términos y Condiciones</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>1. Aceptación de términos</h6>
+                <p>Al registrarte en Pastelería Carrasco, aceptas nuestros términos y condiciones de uso...</p>
+                
+                <h6>2. Privacidad</h6>
+                <p>Protegeremos tus datos personales conforme a la ley aplicable...</p>
+                
+                <h6>3. Pedidos y entregas</h6>
+                <p>Los pedidos se procesan de lunes a sábado de 9:00 a 18:00 hrs...</p>
+                
+                <h6>4. Política de devoluciones</h6>
+                <p>Aceptamos devoluciones dentro de las primeras 24 horas...</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Función para mostrar/ocultar contraseña
+    function togglePassword(inputId) {
+        const input = document.getElementById(inputId);
+        const icon = document.getElementById('toggleIcon' + (inputId === 'id_password1' ? '1' : '2'));
+        
+        if (input.type === "password") {
+            input.type = "text";
+            icon.className = "fas fa-eye-slash";
+        } else {
+            input.type = "password";
+            icon.className = "fas fa-eye";
+        }
+    }
+    
+    // Añadir clases Bootstrap a los campos del formulario
+    document.addEventListener('DOMContentLoaded', function() {
+        const formFields = document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"], input[type="tel"]');
+        formFields.forEach(field => {
+            field.classList.add('form-control');
+        });
+        
+        // Validar formulario antes de enviar
+        const form = document.querySelector('form');
+        form.addEventListener('submit', function(e) {
+            const terminos = document.getElementById('terminos');
+            if (!terminos.checked) {
+                e.preventDefault();
+                alert('Debes aceptar los términos y condiciones para continuar.');
+                return false;
+            }
+            
+            const password1 = document.getElementById('id_password1').value;
+            const password2 = document.getElementById('id_password2').value;
+            
+            if (password1 !== password2) {
+                e.preventDefault();
+                alert('Las contraseñas no coinciden. Por favor verifica.');
+                return false;
+            }
+            
+            // Mostrar loading
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Registrando...';
+            submitBtn.disabled = true;
+            
+            return true;
+        });
+    });
+</script>
+
+<style>
+/* Mejorar la visualización del checkbox de términos */
+.form-check {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding-left: 0 !important;
+}
+
+.form-check-input {
+    margin-top: 0.25em !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+}
+
+.form-check-label {
+    font-size: 0.9rem !important;
+    line-height: 1.4 !important;
+    color: #666 !important;
+}
+
+.form-check-label a {
+    color: var(#0d6efd) !important;
+    font-weight: 500 !important;
+}
+
+.form-check-label a:hover {
+    text-decoration: underline !important;
+}
+</style>
+{% endblock %}

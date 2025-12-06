@@ -1,0 +1,64 @@
+{% extends 'admin/base_admin.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Editar {{ titulo }} - Admin{% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card card-admin">
+            <div class="card-header card-admin-header">
+                <h5 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-edit me-2"></i>Editar {{ titulo }}
+                </h5>
+            </div>
+            
+            <div class="card-body">
+                <!-- Info del objeto -->
+                {% if modelo == 'productos' %}
+                <div class="alert alert-info">
+                    <strong>ID:</strong> {{ objeto.id }} | 
+                    <strong>Creado:</strong> {{ objeto.fecha_creacion|date:"d/m/Y" }}
+                </div>
+                {% endif %}
+                
+                <form method="post" enctype="multipart/form-data" id="admin-edit-form">
+                    {% csrf_token %}
+                    
+                    <!-- SOLUCIÓN: Usar {{ form|crispy }} en lugar de {% crispy form %} -->
+                    {{ form|crispy }}
+                    
+                    <!-- Añadir botones de submit manualmente porque crispy los oculta -->
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{% url 'admin_lista' modelo=modelo %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Volver
+                        </a>
+                        <div>
+                            <button type="submit" class="btn btn-primary" id="guardar-btn">
+                                <i class="fas fa-save me-2"></i>Guardar Cambios
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('admin-edit-form');
+    const guardarBtn = document.getElementById('guardar-btn');
+    
+    // Manejar envío del formulario
+    if (form && guardarBtn) {
+        form.addEventListener('submit', function(e) {
+            guardarBtn.disabled = true;
+            guardarBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Guardando...';
+        });
+    }
+});
+</script>
+{% endblock %}
